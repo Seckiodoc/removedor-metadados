@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Removedor de Metadados (server)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; max-width:720px; margin:40px auto; padding:0 16px; }
+  .card { border:1px solid #e5e7eb; border-radius:14px; padding:18px; box-shadow:0 1px 8px rgba(0,0,0,.04); }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  button { padding:10px 16px; border:0; border-radius:10px; background:#111827; color:#fff; cursor:pointer; }
+  input[type=file]{ padding:10px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; }
+  .pill { background:#eef2ff; color:#3730a3; padding:4px 10px; border-radius:999px; font-size:.8rem; }
+</style>
+</head>
+<body>
+<h1>Removedor de Metadados de Vídeo (server, sem perda)</h1>
+<div class="card">
+  <form id="f">
+    <div class="row">
+      <input id="file" name="video" type="file" accept="video/*" required />
+      <button type="submit">Remover metadados</button>
+      <span id="status" class="pill">Aguardando arquivo…</span>
+    </div>
+  </form>
+</div>
+<script>
+  const f = document.getElementById('f');
+  const status = document.getElementById('status');
+  const file = document.getElementById('file');
+
+  file.addEventListener('change', () => {
+    status.textContent = file.files[0] ? `Pronto: ${file.files[0].name}` : 'Aguardando arquivo…';
+  });
+
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!file.files[0]) return;
+    status.textContent = 'Processando…';
+    const form = new FormData();
+    form.append('video', file.files[0]);
+
+    const res = await fetch('/strip', { method: 'POST', body: form });
+    if (!res.ok) { status.textContent = 'Falha no processamento.'; return; }
+
+    // baixa o arquivo retornado
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.files[0].name.replace(/\.[^.]+$/, '') + '_clean' + (file.files[0].name.match(/\.[^.]+$/) || ['.mp4'])[0];
+    a.click();
+    URL.revokeObjectURL(url);
+    status.textContent = 'Concluído!';
+  });
+</script>
+</body>
+</html>
